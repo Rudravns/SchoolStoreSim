@@ -10,6 +10,16 @@ public class EasierConsole {
     static Scanner input = new Scanner(System.in);
 
     /**
+     * Checks whether another line can be read from standard input.
+     *
+     * @return true if another line is available
+     */
+    public static boolean hasNextLine()
+    {
+        return input.hasNextLine();
+    }
+
+    /**
      * Reads the next line of input from standard input.
      *
      * @return the entered line
