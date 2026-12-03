@@ -30,6 +30,17 @@ public class EasierConsole {
         
     }
 
+     /**
+     * Reads the next line of input from standard input.
+     *
+     * @return the entered line
+     */
+    public static void WaitForNextInput() 
+    {
+        PrettyConsole.blinkText("Press Enter to continue...", 50, true);
+        input.nextLine();
+    }
+
     /**
      * Displays a prompt, then reads the next line of input.
      *
@@ -113,23 +124,11 @@ public class EasierConsole {
     }
 
     /**
-     * Clears the console using the command appropriate for the operating system.
-     * If clearing fails, it prints blank lines as a fallback.
+     * Clears the visible console using ANSI escape sequences.
      */
     public static void clearConsole() {
-        try {
-            String os = System.getProperty("os.name");
-            if (os.contains("Windows")) {
-                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
-            } else {
-                new ProcessBuilder("clear").inheritIO().start().waitFor();
-            }
-        } catch (Exception e) {
-            // Handle exception or fallback to printing newlines
-            for (int i = 0; i < 50; i++) {
-                System.out.println();
-            }
-        }
+        System.out.print("\u001B[H\u001B[2J");
+        System.out.flush();
     }
 
 }

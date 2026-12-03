@@ -1,0 +1,14 @@
+{
+    "user": {
+        "name": "John Doe", 
+        "wallet": 98.5
+    }, 
+    "StoreInventory": {
+        "Water": 1.5, 
+        "Granola Bar": 3.98, 
+        "Notebook": 3.5, 
+        "Pen": 1.0, 
+        "Hoodie": 25.0, 
+        "Sticker": 0.75
+    }
+}

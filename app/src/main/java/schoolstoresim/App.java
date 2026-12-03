@@ -7,9 +7,11 @@ import Window.PrettyConsole;
 
 public class App {
 
+    private static final String SAVE_FILE = "resources/inventory.json";
 
-    private static Inventory inventory = new Inventory(100.0);
-    private static Store store = new Store();
+    private static Inventory inventory;
+    private static Store store;
+    private static double wallet;
 
     /**
      * Starts the school store simulator and displays the welcome message
@@ -18,6 +20,12 @@ public class App {
      * @param args command-line arguments supplied to the application
      */
     public static void main(String[] args) {
+        inventory = new Inventory();
+        inventory.loadWallet(SAVE_FILE);
+        wallet = inventory.getWallet();
+        store = new Store(SAVE_FILE);
+
+        EasierConsole.clearConsole();
         printWelcomeMessage();
         System.out.println(); // New Line
 
@@ -32,9 +40,12 @@ public class App {
             if (input == null) {
                 return;
             }
-            double newWallet = store.purchaseItem(input, inventory.getWallet()); // Assuming a wallet balance of $100 for demonstration
-            inventory.setWallet(newWallet);
-            PrettyConsole.blinkText(store.toString());
+            wallet = store.addItem(input, wallet); // Assuming a wallet balance of $100 for demonstration
+            inventory.setWallet(wallet);
+            inventory.saveWallet(SAVE_FILE);
+            EasierConsole.WaitForNextInput();
+            EasierConsole.clearConsole();
+
         }
     }
 

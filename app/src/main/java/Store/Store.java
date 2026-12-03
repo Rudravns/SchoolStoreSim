@@ -1,25 +1,59 @@
 package Store;
+
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
+
+import JDecode.dictionary;
+import Window.PrettyConsole;
 
 public class Store {
+    ///  Time in milliseconds between each letter
+    private final int blinkTime = 10;
     //               NAME   PRICE
-    private HashMap<String, Double> storeInventory = new HashMap<>();
+    private final HashMap<String, Double> storeInventory = new HashMap<>();
+    private final ArrayList<String> CartList = new ArrayList<>();
 
     // Constructor
     public Store() {
         setupInventory();
     }
 
+    public Store(String filePath) {
+        Object inventoryValue = JsonDataFile.read(filePath).get("StoreInventory");
+        if (!(inventoryValue instanceof dictionary)) {
+            throw new IllegalArgumentException("Expected a 'StoreInventory' object in " + filePath);
+        }
+
+        HashMap<String, Object> inventoryData = ((dictionary) inventoryValue).toHashMap();
+        if (inventoryData.isEmpty()) {
+            throw new IllegalArgumentException("Expected at least one store item in " + filePath);
+        }
+        for (Map.Entry<String, Object> entry : inventoryData.entrySet()) {
+            if (entry.getKey().trim().isEmpty() || !(entry.getValue() instanceof Number)) {
+                throw new IllegalArgumentException("Store item names and prices must be valid in " + filePath);
+            }
+            double price = ((Number) entry.getValue()).doubleValue();
+            if (!Double.isFinite(price) || price < 0) {
+                throw new IllegalArgumentException("Store item prices must be non-negative finite numbers in " + filePath);
+            }
+            storeInventory.put(entry.getKey(), price);
+        }
+    }
 
 
     // Main Functions
     private void setupInventory() {
-        addItem("Water", 1.5);
-        addItem("Granola Bar", 2.0);
-        addItem("Notebook", 3.5);
-        addItem("Pen", 1.0);
-        addItem("Hoodie", 25.0);
-        addItem("Sticker", 0.75);
+        addStockItem("Water", 1.5);
+        addStockItem("Granola Bar", 2.0);
+        addStockItem("Notebook", 3.5);
+        addStockItem("Pen", 1.0);
+        addStockItem("Hoodie", 25.0);
+        addStockItem("Sticker", 0.75);
+    }
+
+    private void addStockItem(String name, double price) {
+        storeInventory.put(name, price);
     }
     
     /** Purchases an item from the store if the customer has sufficient funds. 
@@ -28,22 +62,20 @@ public class Store {
      * @param quantity the quantity of the item to purchase
      *  
      * @return true if the purchase was successful, false otherwise
+     * @see {@link #addItem(String, double)} for 1 item purchases.
      * 
     **/
-    public double purchaseItem(String name, double wallet, int quantity) {
-        if (storeInventory.containsKey(name)) {
-            double price = storeInventory.get(name) * quantity;
-            if (wallet >= price) {
-                wallet -= price;
-                System.out.println("Purchase successful! Remaining balance: $" + wallet);
-                return wallet;
-            } else {
-                System.out.println("Insufficient funds. You need $" + (price - wallet) + " more to purchase " + name);
-            }
-        } else {
-            System.out.println("Item not found in inventory."); 
+    public double addItem(String name, double wallet, int quantity) {
+        if (quantity <= 0) {
+            PrettyConsole.blinkText("Quantity must be greater than zero.", blinkTime);
+            return wallet;
         }
-        return wallet;
+        String itemName = findItemName(name);
+        if (itemName == null) {
+            PrettyConsole.blinkText("Item not found in inventory.", blinkTime);
+            return wallet;
+        }
+        return addItem(itemName, storeInventory.get(itemName) * quantity, wallet);
     }
 
     /** Purchases an item from the store if the customer has sufficient funds. 
@@ -53,49 +85,52 @@ public class Store {
      * 
      * @return wallet after purchase if successful, or the original wallet amount if unsuccessful
      * 
-     * @deprecated Use {@link #purchaseItem(String, double, int)} instead for more than 1 item purchases.
+     * @see {@link #addItem(String, double, int)} for more than 1 item purchases.
     **/
-    public double purchaseItem(String name, double wallet) {
-        if (storeInventory.containsKey(name)) {
-            double price = storeInventory.get(name);
-            
-            if (wallet >= price) {
-                wallet -= price;
-                System.out.println("Purchase successful! Remaining balance: $" + wallet);
-            } else {
-                System.out.println("Insufficient funds. You need $" + (price - wallet) + " more to purchase " + name);
-            }
+    public double addItem(String name, double wallet) {
+        String itemName = findItemName(name);
+        if (itemName == null) {
+            PrettyConsole.blinkText("Item not found in inventory.", blinkTime);
+            return wallet;
+        }
+        return addItem(itemName, storeInventory.get(itemName), wallet);
+    }
+
+    /** Private Overloader for addItem to handle the actual purchase logic and avoid code repetition.
+     * @param name the name of the item to add
+     * @param price the price of the item to add
+     * @param wallet the amount of money the customer has
+     * 
+     * @return wallet after purchase if successful, or the original wallet amount if unsuccessful
+     */
+    private double addItem(String name, double price, double wallet) {
+        if (wallet >= price) {
+            wallet -= price;
+            PrettyConsole.blinkText("Purchase successful! Remaining balance: $" + wallet, blinkTime);
+            return wallet;
         } else {
-            System.out.println("Item not found in inventory."); 
+            PrettyConsole.blinkText("Insufficient funds. You need $" + (price - wallet) + " more to purchase " + name, blinkTime);
         }
         return wallet;
     }
 
-
-
-    /**
-     * Adds an item to the store's inventory with the specified name and price.
-     *
-     * @param name the name of the item to add
-     * @param price the price of the item to add
-     * 
-     * 
-     * @return void
-     */
-    private void addItem(String name, double price) {
-        storeInventory.put(name, price);
+    private String findItemName(String name) {
+        if (name == null) {
+            return null;
+        }
+        for (String itemName : storeInventory.keySet()) {
+            if (itemName.equalsIgnoreCase(name.trim())) {
+                return itemName;
+            }
+        }
+        return null;
     }
-
-    private void removeItem(String name) {
-        storeInventory.remove(name);
-    }
-
 
 
     // Getters
     public double getPrice(String name) {
-        if (!storeInventory.containsKey(name)) {return -1;}
-        return storeInventory.get(name);
+        String itemName = findItemName(name);
+        return itemName == null ? -1 : storeInventory.get(itemName);
     }
 
     public HashMap<String, Double> getInventory() {

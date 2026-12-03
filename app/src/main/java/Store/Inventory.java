@@ -2,9 +2,13 @@ package Store;
 
 import java.util.HashMap;
 
+import JDecode.dictionary;
+import JDecode.saver;
 import Window.PrettyConsole;
 
+
 public class Inventory {
+    private final int blinkTime = 10; // Time in milliseconds between each letter
     private HashMap<String, Integer> items; // Key: Item name, Value: Quantity
     private double wallet = 0.0;
 
@@ -20,12 +24,12 @@ public class Inventory {
     public void addItem(String itemName, int quantity, boolean purchased) {
         PrettyConsole.divider('=', 50);
         
-        PrettyConsole.blinkText("Confirming purchase...");
+        PrettyConsole.blinkText("Confirming purchase...", blinkTime);
         if (purchased) {
-            System.out.println("Purchase confirmed. Adding " + itemName + " to inventory.");
+            PrettyConsole.blinkText("Purchase confirmed. Adding " + itemName + " to inventory.", blinkTime);
             items.put(itemName, items.getOrDefault(itemName, 0) + quantity);
         } else {
-            System.out.println("Cannot confirm purchase. Please try again");
+            PrettyConsole.blinkText("Cannot confirm purchase. Please try again", blinkTime);
         }
 
         PrettyConsole.divider('=', 50);
@@ -39,8 +43,8 @@ public class Inventory {
      */
     public void addItem(String itemName, int quantity) {
         PrettyConsole.divider('=', 50);
-        PrettyConsole.blinkText("Confirming purchase...");
-        PrettyConsole.blinkText("Cannot confirm purchase. Please try again");
+        PrettyConsole.blinkText("Confirming purchase...", blinkTime);
+        PrettyConsole.blinkText("Cannot confirm purchase. Please try again", blinkTime);
         PrettyConsole.divider('=', 50);
     }
 
@@ -68,6 +72,36 @@ public class Inventory {
     // Getters
     public double getWallet() {
         return wallet;
+    }
+
+    public void loadWallet(String filePath) {
+        dictionary data = JsonDataFile.read(filePath);
+        Object userValue = data.get("user");
+        if (!(userValue instanceof dictionary)) {
+            throw new IllegalArgumentException("Expected a 'user' object in " + filePath);
+        }
+
+        Object walletValue = ((dictionary) userValue).get("wallet");
+        if (!(walletValue instanceof Number)) {
+            throw new IllegalArgumentException("Expected a numeric 'user.wallet' in " + filePath);
+        }
+
+        double loadedWallet = ((Number) walletValue).doubleValue();
+        if (!Double.isFinite(loadedWallet) || loadedWallet < 0) {
+            throw new IllegalArgumentException("Expected 'user.wallet' to be a non-negative finite number in " + filePath);
+        }
+        wallet = loadedWallet;
+    }
+
+    public void saveWallet(String filePath) {
+        dictionary data = JsonDataFile.read(filePath);
+        Object userValue = data.get("user");
+        if (!(userValue instanceof dictionary)) {
+            throw new IllegalArgumentException("Expected a 'user' object in " + filePath);
+        }
+
+        ((dictionary) userValue).add("wallet", wallet);
+        saver.Save(filePath, data, 4);
     }
     
     public HashMap<String, Integer> getAllItems() {
