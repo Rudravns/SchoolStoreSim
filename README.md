@@ -16,8 +16,9 @@ What is currently implemented:
 
 - A console welcome screen and a repeating inventory display.
 - The six assignment product names and prices.
-- A starting customer wallet of $100.
-- Single-item purchases by entering an exact product name.
+- Store prices and the customer's wallet loaded from `resources/inventory.json`.
+- Single-item purchases by entering a product name (case-insensitive).
+- The updated wallet saved back to `resources/inventory.json` without replacing the store inventory.
 - A goodbye message when the user enters `exit` or standard input ends.
 - Animated console text and divider formatting.
 
@@ -31,6 +32,12 @@ What remains for the assignment:
 
 The current implementation uses `Store` and `Inventory` classes with maps; it is not yet the required array-based `Product`/runner design. The existing purchase flow does not reduce product stock or record sales.
 
+## Application data
+
+The app reads `resources/inventory.json` from the repository root at startup. The file contains a `user` object with a numeric `wallet` and a `StoreInventory` object mapping product names to prices. The app saves the updated wallet to `user.wallet` after a purchase attempt while preserving the other JSON data.
+
+The JSON is parsed and written with [JDecode](https://github.com/Rudravns/JDecode), resolved from JitPack by Gradle. Keep the `user.wallet` and `StoreInventory` fields in the file; missing or invalid values are reported as errors.
+
 ## Run the program
 
 You need a JDK 21 installation. The Gradle wrapper is included.
@@ -39,6 +46,12 @@ From PowerShell:
 
 ```powershell
 .\gradlew.bat run
+```
+
+The wallet persistence test can be run with:
+
+```powershell
+.\gradlew.bat :app:test --tests "*InventoryTest*"
 ```
 
 Or use the included script:
